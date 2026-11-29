@@ -124,7 +124,13 @@ class SubscriptionService:
             sub_dict = dict(row)
             plan_name = sub_dict.get("plan", "free").lower()
             plan_limits = settings.PLANS.get(plan_name, settings.PLANS["free"])
-            allowance = sub_dict.get("monthly_allowance") or plan_limits.monthly_allowance
+            # Free plan is now fully unlocked: always use the (unlocked) Free
+            # plan limits from config, not the old stored allowance of 50.
+            allowance = (
+                plan_limits.monthly_allowance
+                if plan_name == "free"
+                else (sub_dict.get("monthly_allowance") or plan_limits.monthly_allowance)
+            )
 
             # Check if current billing cycle has expired -> Atomic Quota Reset
             period_end = sub_dict.get("current_period_end", 0)
