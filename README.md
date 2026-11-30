@@ -1,186 +1,198 @@
-# ImageShrink Pro V2 — Intelligent Image Optimization Platform
+# ImageShrink Pro V2 — Image Optimization Platform
 
 [![CI/CD Pipeline](https://github.com/VIKRAM-1318/imageshrink-pro/actions/workflows/ci.yml/badge.svg)](https://github.com/VIKRAM-1318/imageshrink-pro/actions/workflows/ci.yml)
-[![24/7 Live Uptime](https://github.com/VIKRAM-1318/imageshrink-pro/actions/workflows/keep-alive.yml/badge.svg)](https://github.com/VIKRAM-1318/imageshrink-pro/actions/workflows/keep-alive.yml)
-[![Python Version](https://img.shields.io/badge/Python-3.10%2B-blue.svg?logo=python&logoColor=white)](https://www.python.org/)
-[![FastAPI](https://img.shields.io/badge/FastAPI-0.115%2B-009688.svg?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com)
-[![Pillow](https://img.shields.io/badge/Pillow-11.0%2B-orange.svg)](https://python-pillow.org)
-[![Tests Passing](https://img.shields.io/badge/Tests-18%20Passed-success.svg)](#-automated-testing)
-[![License](https://img.shields.io/badge/License-Proprietary-indigo.svg)](#-license)
+[![Python](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](https://www.python.org/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-0.115%2B-009688.svg)](https://fastapi.tiangolo.com)
+[![License](https://img.shields.io/badge/License-Proprietary-indigo.svg)](#license)
 
-> **"Intelligent Image Optimization. Maximum Compression. Zero Visual Quality Loss."**
-
-**ImageShrink Pro V2** is an enterprise-grade image optimization and conversion SaaS platform. Engineered for photographers, digital agencies, e-commerce stores, and high-volume media workflows, it offers true lossless and visual-lossless compression, automated format conversion, granular quality control, Razorpay billing, and secure OAuth authentication.
+> Intelligent image compression and format conversion SaaS — lossless quality, maximum file size reduction.
 
 ---
 
-## 🌟 Key Features
+## Overview
 
-- **High-Capacity Batch Processing**: Process up to **1,000 images per batch** with file sizes up to **35 MB each**.
-- **Comprehensive Format Spectrum**:
-  - **JPEG / MozJPEG**: Progressive scans, trellis quantization, chroma subsampling (4:4:4 vs 4:2:0), and EXIF preservation.
-  - **PNG**: Zlib level 9 compression, adaptive filtering, palette reduction ($\le 256$ colors), and alpha channel preservation.
-  - **WebP**: Modern lossy and lossless modes, alpha channel transparency, and animated WebP frame preservation.
-  - **AVIF**: Next-generation AV1 image format encoding with configurable effort and visual fidelity.
-  - **GIF**: Frame-by-frame optimization, timing retention, and loop count preservation.
-  - **TIFF**: Multi-page archive retention with Deflate/LZW compression.
-  - **SVG**: Script stripping, XML minification, and protection against XXE attacks.
-  - **BMP, HEIC, ICO**: Full decode, conversion, and optimization pipeline.
-- **Three Optimization Modes**:
-  1. **Lossless**: Bit-for-bit pixel verification. Preserves decoded pixel values identically.
-  2. **Visually Lossless**: High-efficiency perceptual compression ($\text{SSIM} > 0.99$, $\text{PSNR} > 40\text{ dB}$) with significant size reductions.
-  3. **Custom**: Granular slider controls (1–100%), target file size (KB), dimension scaling, and metadata toggles.
-- **Strict Size-Retention Guarantee (Rule 5)**: If a compressed output is ever larger than the original, ImageShrink Pro automatically retains the original file. Files are never degraded without real size reduction.
-- **Interactive Results Studio**:
-  - Live split comparison slider with draggable before/after view.
-  - Per-image perceptual metrics ($\text{SSIM}$ and $\text{PSNR}$).
-  - Streaming ZIP64 batch downloads with zero duplicate-name collisions.
-  - CSV analytical export for batch compression metrics.
-- **Google OAuth 2.0 & Transactional Email**:
-  - One-click Google Sign-In with automatic account provisioning.
-  - Gmail API integration for transactional security emails (verification codes, alerts, reset links).
-- **Integrated Monetization**:
-  - Full Razorpay checkout integration supporting monthly and annual billing cycles in INR.
-  - Tiered plan allowances with automated quota tracking.
+ImageShrink Pro V2 is a production-grade image optimization platform built on FastAPI, Pillow, and Celery. It supports batch processing of up to 1,000 images, format conversion (JPEG, PNG, WebP, AVIF, GIF), and subscription billing via Razorpay/Stripe — with OAuth authentication and async job queuing.
 
 ---
 
-## 💳 Subscription Plans & Pricing
+## System Architecture
 
-| Plan | Monthly Price | Operations / Mo | Max Batch | Max File Size | Supported Formats | Priority Queue |
-| :--- | :---: | :---: | :---: | :---: | :--- | :---: |
-| **Free** | **₹0** | 50 ops | 10 images | 10 MB | JPG, JPEG, PNG | Standard |
-| **Pro** | **₹249** | 2,000 ops | 100 images | 35 MB | + WebP, GIF, BMP | Faster |
-| **Business** | **₹499** | 10,000 ops | 500 images | 35 MB | + AVIF, TIFF, HEIC | Priority |
-| **Premium** | **₹1,399** | 50,000 ops | 1,000 images | 35 MB | + ICO, SVG, Smart AI | VIP Instant |
+```mermaid
+flowchart TD
+    Browser["Browser / API Client"]
+    subgraph App["FastAPI Application"]
+        API["REST API\n/api/v2/*"]
+        Auth["OAuth + JWT\n(Google Sign-In)"]
+        Queue["Celery Task Queue"]
+    end
+    subgraph Workers["Compression Workers"]
+        Pillow["Pillow + mozjpeg\nCompression Engine"]
+        AVIF["AVIF Encoder"]
+        WebP["WebP Encoder"]
+    end
+    DB[(PostgreSQL)]
+    Cache[(Redis)]
+    Storage["File Storage\n(Local / S3 / R2)"]
+    Billing["Razorpay / Stripe\nWebhooks"]
+
+    Browser --> API
+    API --> Auth
+    API --> DB
+    API --> Queue
+    Queue --> Cache
+    Queue --> Workers
+    Workers --> Storage
+    Workers --> DB
+    Billing --> API
+```
 
 ---
 
-## 🔐 Security & Access Control
+## Request Lifecycle
 
-- **Private Admin Portal (`/admin`)**:
-  - Isolated administration route with strict server-side authentication checks.
-  - Zero admin links or scripts are exposed to public client views.
-- **Hardened Sessions**:
-  - `HttpOnly`, `SameSite=Lax`, and `Secure` session cookies.
-  - Session tokens are stored strictly as SHA-256 hashes in the database.
-- **Brute-Force & Lockout Defenses**:
-  - IP-based and username-based attempt rate limiting.
-  - Automated 15-minute account lockout after 5 consecutive failed attempts.
-- **Anti-CSRF & Input Validation**:
-  - HMAC-SHA256 CSRF token verification on all state-changing administrator actions.
-  - Magic-byte binary signature inspection preventing file-extension spoofing.
-  - Decompression-bomb limits ($100\text{ MP}$) and SVG event-handler sanitization.
-- **Public API Documentation**:
-  - Standard OpenAPI, Swagger UI (`/docs`), and ReDoc (`/redoc`) endpoints are disabled in production to eliminate attack surface enumeration.
+```mermaid
+sequenceDiagram
+    participant Client
+    participant API as FastAPI
+    participant Queue as Celery/Redis
+    participant Worker as Compression Worker
+    participant Storage
+
+    Client->>API: POST /api/v2/jobs (images[])
+    API->>Queue: enqueue compress_batch(job_id, files[])
+    API-->>Client: 202 {job_id}
+
+    Queue->>Worker: dispatch task
+    Worker->>Storage: read source images
+    Worker->>Worker: Pillow compress + convert
+    Worker->>Storage: write optimized images
+    Worker->>Queue: update job status=complete
+
+    Client->>API: GET /api/v2/jobs/{job_id}
+    API-->>Client: {status, download_url, savings_percent}
+```
 
 ---
 
-## 🚀 Quick Start (Local Run)
+## UI Layout — Web App
 
-### Prerequisites
-- **Python 3.10+**
-- Git
+```
+╔═══════════════════════════════════════════════════════════════╗
+║  🗜 ImageShrink Pro               [Sign In] [Dashboard]       ║
+╠═══════════════════════════════════════════════════════════════╣
+║                                                               ║
+║  Upload Zone                                                  ║
+║  ┌────────────────────────────────────────────┐              ║
+║  │                                            │              ║
+║  │   📂  Drop images here or click to browse  │              ║
+║  │       JPEG · PNG · WebP · AVIF · GIF       │              ║
+║  │       Max 35 MB per file · 1,000 per batch │              ║
+║  │                                            │              ║
+║  └────────────────────────────────────────────┘              ║
+║                                                               ║
+║  Format: [WebP ▼]  Quality: [85]  Mode: [Lossless ○ Lossy ●] ║
+║  [Optimize Now]                                               ║
+║                                                               ║
+║  RESULTS:                                                     ║
+║  photo.jpg  2.4 MB → 0.3 MB  (-87%)  [Download] [Preview]   ║
+║  banner.png 1.1 MB → 0.2 MB  (-82%)  [Download] [Preview]   ║
+╚═══════════════════════════════════════════════════════════════╝
+```
 
-### 1. Clone & Set Up Environment
+---
+
+## API Reference
+
+| Method | Endpoint | Description | Auth |
+|--------|----------|-------------|------|
+| POST | `/api/v2/auth/google` | Google OAuth login | — |
+| POST | `/api/v2/auth/token/refresh` | Refresh JWT | auth |
+| POST | `/api/v2/jobs` | Submit batch compression job | auth |
+| GET | `/api/v2/jobs/{job_id}` | Poll job status | auth |
+| GET | `/api/v2/jobs/{job_id}/download` | Download optimized zip | auth |
+| GET | `/api/v2/admin/stats` | Usage and revenue stats | admin |
+| POST | `/api/v2/webhooks/razorpay` | Razorpay payment webhook | hmac |
+| POST | `/api/v2/webhooks/stripe` | Stripe payment webhook | hmac |
+
+---
+
+## Supported Formats
+
+| Format | Mode | Notes |
+|--------|------|-------|
+| JPEG | Lossy | Progressive scans, trellis quantization, EXIF preservation |
+| PNG | Lossless | Zlib level 9, adaptive filtering, alpha channel |
+| WebP | Lossy / Lossless | Animated WebP frame preservation |
+| AVIF | Lossy | AV1 image format, configurable effort |
+| GIF | Lossless | Frame-by-frame optimization, timing retention |
+
+---
+
+## Project Structure
+
+```
+imageshrink-pro/
+├── app/                    # FastAPI application
+│   ├── api/                # Route handlers (jobs, auth, admin, webhooks)
+│   ├── core/               # Config, security, rate limiting
+│   ├── models/             # SQLAlchemy ORM models
+│   ├── schemas/            # Pydantic request/response schemas
+│   └── services/           # Compression engine, billing, storage
+├── backend/                # Celery worker tasks
+├── tests/                  # pytest test suite (18 tests)
+│   ├── test_compression.py
+│   ├── test_auth.py
+│   └── test_billing.py
+├── .env.example            # All required env vars documented
+├── Dockerfile
+├── docker-compose.yml      # API + Worker + PostgreSQL + Redis
+├── nginx.conf              # Reverse proxy config
+└── requirements.txt
+```
+
+---
+
+## Setup
+
 ```bash
+# 1. Clone and configure
 git clone https://github.com/VIKRAM-1318/imageshrink-pro.git
 cd imageshrink-pro
-
-# Create and activate virtual environment
-python -m venv .venv
-# Windows (PowerShell):
-.venv\Scripts\Activate.ps1
-# Linux / macOS:
-source .venv/bin/activate
-```
-
-### 2. Install Dependencies
-```bash
-pip install -r requirements.txt
-```
-
-### 3. Configure Environment Variables
-```bash
 cp .env.example .env
-```
-*(Configure `SECRET_KEY`, `ADMIN_SECRET_KEY`, and optional Razorpay/Google credentials in `.env`)*.
+# Edit .env — set SECRET_KEY, DATABASE_URL, REDIS_URL, payment keys
 
-### 4. Run the Application
-```bash
-uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
-```
+# 2. Run with Docker
+docker compose up --build
+# API → http://localhost:8000
+# Docs → http://localhost:8000/docs (enable ENABLE_API_DOCS=true in .env)
 
-- **Web Studio**: Open [http://127.0.0.1:8000](http://127.0.0.1:8000)
-- **Admin Portal**: Open [http://127.0.0.1:8000/admin](http://127.0.0.1:8000/admin)
-- **Health Check**: Open [http://127.0.0.1:8000/healthz](http://127.0.0.1:8000/healthz)
-
----
-
-## 🌐 24/7 Cloud Deployment (Render)
-
-This repository includes a pre-configured [`render.yaml`](./render.yaml), [`Dockerfile`](./Dockerfile), and automated keep-alive workflow.
-
-### 1-Click Deploy on Render:
-1. Push this repository to your GitHub account.
-2. Sign in to **[render.com](https://render.com)** with GitHub.
-3. Click **New +** &rarr; **Web Service** &rarr; Select `VIKRAM-1318/imageshrink-pro`.
-4. Configure:
-   - **Environment**: `Python 3`
-   - **Build Command**: `pip install -r requirements.txt`
-   - **Start Command**: `uvicorn app.main:app --host 0.0.0.0 --port $PORT --workers 2`
-   - **Plan**: `Free` ($0/mo)
-5. Add your `.env` secrets under **Environment Variables**.
-6. Click **Create Web Service**.
-
-### 24/7 Zero-Downtime Keep-Alive:
-The repository includes [`.github/workflows/keep-alive.yml`](./.github/workflows/keep-alive.yml). It automatically pings `https://imageshrink-pro.onrender.com/healthz` every **10 minutes**, preventing the free server from idling or sleeping.
-
----
-
-## 🧪 Automated Testing
-
-The codebase includes comprehensive unit and integration test suites:
-
-```bash
-# Run all tests
-python -m pytest -v tests/
-
-# Run security & authentication test suite
-python -m pytest -v tests/test_admin_auth.py
-
-# Run image optimization engine test suite
-python -m pytest -v tests/test_image_engine.py
+# 3. Run tests
+docker compose exec api pytest tests/ -v
 ```
 
 ---
 
-## 📁 Repository Structure
+## Security Checklist
 
-```text
-imageshrink-pro/
-├── app/
-│   ├── api/v2/               # REST API endpoints (jobs, auth, billing, webhooks)
-│   ├── image_engine/         # Format compressors, magic-byte detector, validator
-│   ├── services/             # Auth, Gmail API, Razorpay, subscriptions, storage
-│   ├── templates/            # UI templates (Studio workspace, Admin, Privacy, Terms)
-│   ├── static/               # Assets, styles, and client scripts
-│   ├── config.py             # App settings, plan limits, and environment config
-│   ├── database.py           # SQLite connection pools and migrations
-│   ├── main.py               # FastAPI entry point, middleware, routes, and health
-│   └── security.py           # PBKDF2 hashing, JWT tokens, CSRF protection
-├── docs/                     # Gmail API guides, terms, and privacy documentation
-├── tests/                    # Security, auth, and image engine automated tests
-├── .github/workflows/        # CI/CD test pipeline & 24/7 keep-alive pinger
-├── Dockerfile                # Production multi-stage Docker build
-├── Procfile                  # Cloud deployment process file
-├── render.yaml               # Render infrastructure blueprint
-├── requirements.txt          # Production Python dependencies
-└── pytest.ini                # Pytest configuration and path resolution
-```
+- [x] JWT signing key set via `SECRET_KEY` env var — never hardcoded
+- [x] Razorpay/Stripe webhook signatures verified before processing
+- [x] Gmail OAuth refresh tokens encrypted at rest via Fernet (`GMAIL_TOKEN_ENCRYPTION_KEY`)
+- [x] File upload type validated (MIME + magic bytes) before processing
+- [x] Rate limiting on upload and auth endpoints
+- [x] Admin routes protected by separate `ADMIN_SECRET_KEY`
+- [x] `COOKIE_SECURE=true` enforced in production
 
 ---
 
-## 📜 License
+## Environment Variables
 
-ImageShrink Pro V2 is proprietary commercial software. All rights reserved. Built with precision for high-performance image optimization.
+| Variable | Description | Required |
+|----------|-------------|----------|
+| `SECRET_KEY` | 32-byte hex for JWT signing | Yes |
+| `DATABASE_URL` | PostgreSQL connection string | Yes |
+| `REDIS_URL` | Redis connection string | Yes |
+| `RAZORPAY_KEY_ID` / `_SECRET` | Payment keys | Optional |
+| `STRIPE_SECRET_KEY` | Stripe key | Optional |
+| `GMAIL_CLIENT_ID` / `_SECRET` | OAuth email client | Optional |
+| `GOOGLE_AUTH_CLIENT_ID` | Google Sign-In | Optional |
+| `USE_S3_STORAGE` | Enable S3/R2 storage | No (default: local) |
